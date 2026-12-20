@@ -96,6 +96,9 @@ html.dark [style*="background:#dcfce7"]{background:#052e16!important}
 html.dark [style*="color:#4f46e5"],html.dark [style*="color:#0f766e;font-weight"]{color:#a5b4fc!important}
 html.dark .info [style*="background:#dcfce7"] small,html.dark .card [style*="background:#dcfce7"] small{color:#bbf7d0}
 html.dark .card [style*="background:#dcfce7"] b[style*="color"]{color:#4ade80!important}
+html.dark [style*="background:#fee2e2"]{background:#450a0a!important}
+html.dark [style*="color:#7f1d1d"]{color:#fecaca!important}
+html.dark [style*="color:#b91c1c"]{color:#fca5a5!important}
 </style>
 </head>
 <body>
@@ -266,7 +269,7 @@ function mail_(d, force) {
     try { o = JSON.parse(r[12]); } catch (e) { return; }
     if (r[3] === 'open') op = o;
     else if (r[3] === 'close') cl = o;
-    else tx.push(o);
+    else if (r[3] === 'tx') tx.push(o);
   });
   if (!force && !tx.length && !cl) return {ok: true, skipped: true};
   var T = {i: 0, o: 0, p: 0}, by = {};
@@ -318,6 +321,7 @@ function mail_(d, force) {
 }
 
 function nightly() {
+  if (props_().getProperty('NOMAIL')) return;
   var d = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   mail_(d, false);
 }
@@ -331,6 +335,7 @@ function setTrigger_(h) {
 
 function cfg_(r) {
   var p = props_();
+  if (r.nomail !== undefined) p.setProperty('NOMAIL', r.nomail ? '1' : '');
   if (r.email !== undefined) p.setProperty('MAIL_TO', String(r.email || ''));
   if (r.hour !== undefined) {
     var h = parseInt(r.hour, 10);
@@ -369,11 +374,12 @@ const DEF_FEES={
  nbi:{m:'flat',f:100},police:{m:'flat',f:100},dfa:{m:'flat',f:150}};
 const FEE_NAMES={gcash_in:'GCash Cash-In',gcash_out:'GCash Cash-Out',maya_in:'Maya Cash-In',maya_out:'Maya Cash-Out',bank_dep:'Bank Deposit',bank_wd:'Bank Withdraw',bank_tr:'Bank Transfer',bills:'Bills Payment',load:'Regular Load (tubo)',promo:'Promo / Data (tubo)',nbi:'NBI Appointment (singil)',police:'Police Clearance (singil)',dfa:'DFA Passport (singil)'};
 const CUST={k:'cust',l:'Customer / Mobile',ph:'Hal. Juan / 0917...'};
+const REF={k:'ref',l:'Reference Number',ph:'Hal. 1234 567 890123',oi:'refLive()',after:'<div id="ref_warn"></div>'};
 const SV={
- gcash:{n:'GCash',ic:'📱',h:'GCash Cash-In / Cash-Out',ty:[{k:'in',l:'Cash-In (Pumasok)',f:'in',r:'gcash_in'},{k:'out',l:'Cash-Out (Lumabas)',f:'out',r:'gcash_out'}],fl:[CUST]},
- maya:{n:'Maya',ic:'💚',h:'Maya Cash-In / Cash-Out',ty:[{k:'in',l:'Cash-In (Pumasok)',f:'in',r:'maya_in'},{k:'out',l:'Cash-Out (Lumabas)',f:'out',r:'maya_out'}],fl:[CUST]},
- bank:{n:'Bank',ic:'🏦',h:'Bank Deposit / Withdraw / Transfer',ty:[{k:'dep',l:'Deposit (Pumasok)',f:'in',r:'bank_dep'},{k:'wd',l:'Withdraw (Lumabas)',f:'out',r:'bank_wd'},{k:'tr',l:'Bank Transfer (Pumasok)',f:'in',r:'bank_tr'}],fl:[{k:'bank',l:'Bangko',o:()=>DB.s.banks},{k:'cust',l:'Account no. / Pangalan',ph:'Hal. Juan / 1234-5678'}]},
- bills:{n:'Bills',ic:'🧾',h:'Bills Payment',ty:[{k:'bill',l:'Bayad ng Bills',f:'in',r:'bills'}],fl:[{k:'biller',l:'Biller',o:()=>DB.s.billers},{k:'cust',l:'Account no. / Pangalan',ph:'Account number'}]},
+ gcash:{n:'GCash',ic:'📱',h:'GCash Cash-In / Cash-Out',ty:[{k:'in',l:'Cash-In (Pumasok)',f:'in',r:'gcash_in'},{k:'out',l:'Cash-Out (Lumabas)',f:'out',r:'gcash_out'}],fl:[CUST,REF]},
+ maya:{n:'Maya',ic:'💚',h:'Maya Cash-In / Cash-Out',ty:[{k:'in',l:'Cash-In (Pumasok)',f:'in',r:'maya_in'},{k:'out',l:'Cash-Out (Lumabas)',f:'out',r:'maya_out'}],fl:[CUST,REF]},
+ bank:{n:'Bank',ic:'🏦',h:'Bank Deposit / Withdraw / Transfer',ty:[{k:'dep',l:'Deposit (Pumasok)',f:'in',r:'bank_dep'},{k:'wd',l:'Withdraw (Lumabas)',f:'out',r:'bank_wd'},{k:'tr',l:'Bank Transfer (Pumasok)',f:'in',r:'bank_tr'}],fl:[{k:'bank',l:'Bangko',o:()=>DB.s.banks},{k:'cust',l:'Account no. / Pangalan',ph:'Hal. Juan / 1234-5678'},REF]},
+ bills:{n:'Bills',ic:'🧾',h:'Bills Payment',ty:[{k:'bill',l:'Bayad ng Bills',f:'in',r:'bills'}],fl:[{k:'biller',l:'Biller',o:()=>DB.s.billers},{k:'cust',l:'Account no. / Pangalan',ph:'Account number'},REF]},
  load:{n:'Load',ic:'📶',h:'Load (E-Load)',fee:'Tubo (₱)',ty:[{k:'load',l:'Regular Load',f:'incl',r:'load'},{k:'promo',l:'Promo / Data',f:'incl',r:'promo'}],fl:[{k:'net',l:'Network',o:()=>DB.s.nets},{k:'cust',l:'Mobile number',t:'tel',ph:'0917...'}]},
  appt:{n:'Appointment',ic:'📅',h:'Appointment (NBI / Police / DFA)',amt:'Bayad sa gobyerno (₱)',fee:'Singil sa serbisyo (₱)',ty:[{k:'nbi',l:'NBI Clearance',f:'in',r:'nbi'},{k:'police',l:'Police Clearance',f:'in',r:'police'},{k:'dfa',l:'DFA Passport',f:'in',r:'dfa'}],fl:[{k:'cust',l:'Pangalan ng Customer',ph:'Juan Dela Cruz'},{k:'tel',l:'Contact no.',t:'tel',ph:'0917...'},{k:'date',l:'Petsa ng Appointment',t:'date',def:()=>today()},{k:'time',l:'Oras (optional)',t:'time'},{k:'ref',l:'Reference no. (optional)'},{k:'st',l:'Status',o:()=>STAT}]},
  sim:{n:'Load n Sim',ic:'📲',h:'Load n Sim',amt:'Presyo kada piraso (₱)',sim:1,ty:[{k:'sim',l:'Bentang SIM',f:'sim'},{k:'simload',l:'SIM + Load Promo',f:'sim'}],fl:[{k:'item',l:'Item',o:()=>DB.s.sims},{k:'cust',l:'Customer (optional)'}]},
@@ -386,7 +392,7 @@ let H={from:today(),to:today(),svc:'all',q:'',lim:100};
 
 /* ========= Computation ========= */
 function flow(k,v){
- const F={in:()=>({i:v.a+v.f,o:0,p:v.f}),out:()=>v.fc?({i:v.f,o:v.a,p:v.f}):({i:0,o:v.a,p:v.f}),incl:()=>({i:v.a,o:0,p:v.f}),
+ const F={in:()=>({i:v.a+v.f,o:0,p:v.f}),out:()=>v.fc?({i:v.f,o:v.a,p:v.f}):({i:0,o:v.a,p:v.f}),incl:()=>({i:v.lx?v.a+v.f:v.a,o:0,p:v.f}),
   sim:()=>({i:v.a*v.q,o:0,p:(v.a-v.c)*v.q}),kita:()=>({i:v.a,o:0,p:v.a}),gastos:()=>({i:0,o:v.a,p:-v.a}),
   puhunan:()=>({i:v.a,o:0,p:0}),kuha:()=>({i:0,o:v.a,p:0})};
  const r=F[k]();return {i:r2(r.i),o:r2(r.o),p:r2(r.p)}}
@@ -394,15 +400,15 @@ function calcFee(k,a){const r=DB.s.fees[k];if(!r)return 0;if(r.m==='flat')return
 function infoText(k,v,r){const L={
  in:`Kunin sa customer: <b>${peso(r.i)}</b><br>Tubo mo: <b>${peso(r.p)}</b>`,
  out:v.fc?`I-abot na cash: <b>${peso(v.a)}</b><br>Kunin na patong (cash): <b>${peso(v.f)}</b><br>Dapat i-send ng customer: <b>${peso(v.a)}</b><br>Tubo mo: <b>${peso(r.p)}</b>`:`I-abot na cash: <b>${peso(r.o)}</b><br>Dapat i-send ng customer: <b>${peso(v.a+v.f)}</b><br>Tubo mo: <b>${peso(r.p)}</b>`,
- incl:`Babayaran ng customer: <b>${peso(r.i)}</b><br>Tubo mo: <b>${peso(r.p)}</b>`,
+ incl:v.lx?`Load: <b>${peso(v.a)}</b> + Patong: <b>${peso(v.f)}</b><br>Babayaran ng customer: <b>${peso(r.i)}</b><br>Tubo mo: <b>${peso(r.p)}</b>`:`Babayaran ng customer: <b>${peso(r.i)}</b> <small>(kasama na ang tubo)</small><br>Tubo mo: <b>${peso(r.p)}</b>`,
  sim:`Kabuuang bayad: <b>${peso(r.i)}</b><br>Tubo mo: <b>${peso(r.p)}</b>`,
  kita:`Papasok: <b>${peso(r.i)}</b>`,gastos:`Lalabas: <b>${peso(r.o)}</b>`,
  puhunan:`Papasok (walang tubo): <b>${peso(r.i)}</b>`,kuha:`Lalabas (walang tubo): <b>${peso(r.o)}</b>`};return L[k]}
 const live=()=>DB.tx.filter(t=>!t.del);
 function sum(list){return list.reduce((s,t)=>(s.i+=t.i,s.o+=t.o,s.p+=t.p,s.n++,s),{i:0,o:0,p:0,n:0})}
-function detailOf(t){const S=SV[t.s],x=t.x||{};let p;
+function detailOf(t,nr){const S=SV[t.s],x=t.x||{};let p;
  if(t.s==='appt')p=[x.cust,(x.date?fmtDate(x.date):'')+(x.time?' '+x.time:''),x.tel,x.st==='Tapos na'?'✅ Tapos':x.st==='Na-cancel'?'❌ Cancel':'🕒'];
- else{p=S.fl.map(f=>x[f.k]);if(S.sim&&t.q>1)p.push('×'+t.q)}
+ else{p=S.fl.map(f=>f.k==='ref'?(nr||!x.ref?'':'Ref: '+x.ref):x[f.k]);if(S.sim&&t.q>1)p.push('×'+t.q)}
  return p.filter(Boolean).join(' • ')}
 
 /* ========= Storage (localStorage + IndexedDB + daily backups) ========= */
@@ -417,7 +423,7 @@ const Store={db:null,
  async bks(){const ks=await this.req('bk','readonly',s=>s.getAllKeys());const vs=await this.req('bk','readonly',s=>s.getAll());if(!Array.isArray(ks)||!Array.isArray(vs))return [];return ks.map((k,i)=>({k,v:vs[i]})).filter(b=>typeof b.v==='string'&&/^\d{4}-\d\d-\d\d/.test(b.k)).sort((a,b)=>b.k<a.k?-1:1)},
  async prune(){const ks=(await this.req('bk','readonly',s=>s.getAllKeys()))||[];const d=ks.filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().reverse();for(const k of d.slice(30))await this.delBk(k)}
 };
-function fresh(){return {v:1,sv:0,tx:[],rec:[],sy:{url:'',key:'',pushed:0,since:0,su:0,ss:'',sinit:0,mq:[]},s:{shop:'Bayad Center POS',open:0,pin:hp('1234'),defPin:1,rec:rcode(),lb:0,opens:{},email:'',mailHour:21,outFee:'cash',drawer:0,
+function fresh(){return {v:1,sv:0,tx:[],rec:[],sy:{url:'',key:'',pushed:0,since:0,su:0,ss:'',sinit:0,mq:[]},s:{shop:'Bayad Center POS',open:0,pin:hp('1234'),defPin:1,rec:rcode(),lb:0,opens:{},email:'',mailHour:21,outFee:'cash',loadFee:'extra',drawer:0,ej:{to:'',service:'',template:'',key:'',time:''},esent:{},
  fees:JSON.parse(JSON.stringify(DEF_FEES)),
  banks:['BDO','BPI','Metrobank','Landbank','UnionBank','PNB','Security Bank','RCBC','China Bank','Iba pa'],
  billers:['PALECO','Roxas Water District','Meralco','Maynilad','Manila Water','Water District','PLDT','Converge','Globe Postpaid','Smart Postpaid','SSS','PhilHealth','Pag-IBIG','Cable / TV','Insurance','Loan / Credit Card','Iba pa'],
@@ -427,6 +433,7 @@ const valid=d=>d&&typeof d==='object'&&Array.isArray(d.tx)&&d.s&&typeof d.s==='o
 function migrate(d){const f=fresh().s;d.s=Object.assign({},f,d.s||{});d.s.fees=Object.assign({},f.fees,d.s.fees||{});
  ['banks','billers','nets','sims'].forEach(k=>{if(!Array.isArray(d.s[k])||!d.s[k].length)d.s[k]=f[k]});
  if(!d.s.opens||typeof d.s.opens!=='object')d.s.opens={};
+ if(!d.s.esent||typeof d.s.esent!=='object')d.s.esent={};d.s.ej=Object.assign({to:'',service:'',template:'',key:'',time:''},d.s.ej||{});
  if(!d.s.mig1){['Roxas Water District','PALECO'].forEach(b=>{if(!d.s.billers.some(x=>String(x).toLowerCase()===b.toLowerCase()))d.s.billers.unshift(b)});d.s.mig1=1}
  d.tx=d.tx.filter(t=>t&&typeof t==='object'&&SV[t.s]);
  d.tx.forEach(t=>{t.x=t.x||{};['a','f','i','o','p','t'].forEach(k=>{t[k]=Number(t[k])||0});t.tl=t.tl||'';t.d=t.d||today();t.id=t.id||uid();if(!(t.u>0))t.u=t.t||Date.now()});
@@ -461,8 +468,8 @@ function closeModal(){const m=$('#modal');m.style.display='none';m.innerHTML=''}
 const deny=()=>toast('🔒 Admin lang ang pwede dito');
 function fieldHTML(f,id,val){const o=f.o?f.o():null;let inner;
  if(o){const L=o.slice();if(val&&!L.includes(val))L.push(val);inner=`<select id="${id}">${L.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
- else inner=`<input id="${id}" type="${f.t||'text'}" placeholder="${esc(f.ph||'')}" value="${esc(val||'')}"${f.t==='tel'?' inputmode="tel"':''}>`;
- return `<label>${f.l}</label>${inner}`}
+ else inner=`<input id="${id}" type="${f.t||'text'}" placeholder="${esc(f.ph||'')}" value="${esc(val||'')}"${f.t==='tel'?' inputmode="tel"':''}${f.oi&&id[0]==='f'?` oninput="${f.oi}"`:''}>`;
+ return `<label>${f.l}</label>${inner}${f.after&&id[0]==='f'?f.after:''}`}
 const K=(l,v,g)=>`<div class="kpi" style="background:linear-gradient(135deg,${g})"><small>${l}</small><b>${v}</b></div>`;
 
 /* ========= Auth ========= */
@@ -504,26 +511,29 @@ function formHTML(sid){const S=SV[sid];
  if(S.sim)h+=`<label>Dami (piraso)</label><input id="f_qty" type="number" inputmode="numeric" min="1" step="1" value="1" oninput="info('${sid}')">`;
  h+=`<label>${S.amt||'Halaga (₱)'}</label><input id="f_amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="onAmt('${sid}')">`;
  if(S.sim)h+=`<label>Puhunan kada piraso (₱)</label><input id="f_cost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="info('${sid}')">`;
- else if(!S.noFee)h+=`<label>${S.fee||'Patong (₱)'} <small style="font-weight:600;color:#64748b">— awtomatiko, pwedeng baguhin</small></label><input id="f_fee" class="fee" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="onFee('${sid}')">`;
+ else if(!S.noFee)h+=`<label>${sid==='load'&&DB.s.loadFee==='extra'?'Patong (₱)':(S.fee||'Patong (₱)')} <small style="font-weight:600;color:#64748b">— awtomatiko, pwedeng baguhin</small></label><input id="f_fee" class="fee" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="onFee('${sid}')">`;
  return h+`<div class="info" id="f_info"></div><button class="btn" onclick="addTx('${sid}')">+ I-record ang ${S.n}</button></div>`}
 const curType=sid=>{const S=SV[sid],e=$('#f_type');return S.ty.find(t=>e&&t.k===e.value)||S.ty[0]};
 function autoFee(sid){const ty=curType(sid),el=$('#f_fee');if(!el||!ty.r)return;const f=calcFee(ty.r,num('#f_amt'));el.value=f>0?f:''}
 function onAmt(sid){if(!feeManual)autoFee(sid);info(sid)}
-function onType(sid){feeManual=false;autoFee(sid);info(sid)}
+function onType(sid){feeManual=false;autoFee(sid);info(sid);refUI(sid)}
 function onFee(sid){feeManual=true;info(sid)}
 function info(sid){const S=SV[sid],ty=curType(sid);
  const a=num('#f_amt'),f=(S.sim||S.noFee)?0:num('#f_fee'),q=S.sim?Math.max(1,Math.floor(num('#f_qty'))||1):1,c=S.sim?num('#f_cost'):0;
- const v={a,f,q,c,fc:ty.f==='out'&&DB.s.outFee!=='wallet'},r=flow(ty.f,v),el=$('#f_info');
+ const v={a,f,q,c,fc:ty.f==='out'&&DB.s.outFee!=='wallet',lx:ty.f==='incl'&&DB.s.loadFee==='extra'},r=flow(ty.f,v),el=$('#f_info');
  if(el)el.innerHTML=(a>0||f>0)?infoText(ty.f,v,r):'Ilagay ang halaga para makita ang kabuuan.'}
 function addTx(sid){if(busy)return;const S=SV[sid],ty=curType(sid);
  const a=num('#f_amt'),f=(S.sim||S.noFee)?0:num('#f_fee'),q=S.sim?Math.max(1,Math.floor(num('#f_qty'))||1):1,c=S.sim?num('#f_cost'):0;
  if(!(a>0||(sid==='appt'&&f>0))){toast('⚠️ Ilagay ang halaga');$('#f_amt').focus();return}
  const x={};S.fl.forEach(fl=>{x[fl.k]=($('#f_'+fl.k).value||'').trim()});
+ if(ty.f==='out'&&S.fl.some(f=>f.k==='ref')){
+  if(normRef(x.ref).length<4){toast('⚠️ Ilagay ang Reference Number (kailangan sa Cash-Out)');const re=$('#f_ref');if(re)re.focus();return}
+  const hit=findClaim(x.ref);if(hit){dupModal(hit,x.ref);return}}
  if(sid==='appt'&&!x.cust){toast('⚠️ Ilagay ang pangalan ng customer');return}
  if(S.sim&&c>a&&!confirm('Mas mataas ang puhunan kaysa presyo (lugi). Ituloy?'))return;
  if(a>=100000&&!confirm('Malaki ang halaga: '+peso(a)+'. Tama ba?'))return;
- const fc=ty.f==='out'&&DB.s.outFee!=='wallet';const r=flow(ty.f,{a,f,q,c,fc});
- DB.tx.push({id:uid(),t:Date.now(),d:today(),s:sid,ty:ty.k,tl:ty.l,fl:ty.f,a,f,q,c,fc,i:r.i,o:r.o,p:r.p,x,by:isAdmin?'Admin':'Staff',del:0,u:Date.now()});
+ const fc=ty.f==='out'&&DB.s.outFee!=='wallet',lx=ty.f==='incl'&&DB.s.loadFee==='extra';const r=flow(ty.f,{a,f,q,c,fc,lx});
+ DB.tx.push({id:uid(),t:Date.now(),d:today(),s:sid,ty:ty.k,tl:ty.l,fl:ty.f,a,f,q,c,fc,lx,i:r.i,o:r.o,p:r.p,x,by:isAdmin?'Admin':'Staff',del:0,u:Date.now()});
  busy=1;setTimeout(()=>{busy=0},600);
  save();render();toast('✅ Na-record: '+peso(r.i||r.o))}
 const thead=sd=>`<tr><th>${sd?'Petsa / Oras':'Oras'}</th><th>Uri</th><th>Detalye</th><th>Halaga</th><th>Tubo</th></tr>`;
@@ -540,13 +550,13 @@ function apptHTML(){const td=today();
 function setStatus(id,st){const t=DB.tx.find(z=>z.id===id);if(!t)return;t.x.st=st;t.u=Date.now();save();render();toast('✅ Na-update')}
 
 /* ========= History ========= */
-function histList(){const q=H.q.toLowerCase();
- return live().filter(t=>(!H.from||t.d>=H.from)&&(!H.to||t.d<=H.to)&&(H.svc==='all'||t.s===H.svc)&&(!q||(detailOf(t)+' '+SV[t.s].n+' '+t.tl).toLowerCase().includes(q))).sort((a,b)=>b.t-a.t)}
+function histList(){const q=H.q.toLowerCase(),nq=normRef(H.q);
+ return live().filter(t=>(q||((!H.from||t.d>=H.from)&&(!H.to||t.d<=H.to)))&&(H.svc==='all'||t.s===H.svc)&&(!q||(detailOf(t)+' '+SV[t.s].n+' '+t.tl).toLowerCase().includes(q)||(nq&&normRef(t.x&&t.x.ref).includes(nq)))).sort((a,b)=>b.t-a.t)}
 function histHTML(){
  return `<div class="card"><h2>📜 History</h2><div class="chips"><button class="chip" onclick="setRange('today')">Ngayon</button><button class="chip" onclick="setRange('yest')">Kahapon</button><button class="chip" onclick="setRange('7')">7 Araw</button><button class="chip" onclick="setRange('month')">Buwan na ito</button><button class="chip" onclick="setRange('all')">Lahat</button></div>
  <div class="grid" style="margin:0"><div><label>Mula</label><input type="date" id="h_from" value="${H.from}" onchange="H.from=this.value;histUpdate()"></div><div><label>Hanggang</label><input type="date" id="h_to" value="${H.to}" onchange="H.to=this.value;histUpdate()"></div></div>
  <label>Serbisyo</label><select onchange="H.svc=this.value;histUpdate()"><option value="all">Lahat</option>${Object.keys(SV).map(k=>`<option value="${k}"${H.svc===k?' selected':''}>${SV[k].n}</option>`).join('')}</select>
- <label>Hanapin (pangalan / number)</label><input type="search" value="${esc(H.q)}" onchange="H.q=this.value;histUpdate()" placeholder="Hal. Juan"></div><div id="hres">${histRes()}</div>`}
+ <label>Hanapin (pangalan / number / Reference #) <small style="font-weight:600;color:#64748b">— lahat ng petsa ang hahanapin</small></label><input type="search" value="${esc(H.q)}" onchange="H.q=this.value;histUpdate()" placeholder="Hal. Juan"></div><div id="hres">${histRes()}</div>`}
 function setRange(k){const n=new Date();let f,t=today();
  if(k==='today')f=t;else if(k==='yest'){f=t=dstr(new Date(Date.now()-864e5))}
  else if(k==='7')f=dstr(new Date(Date.now()-6*864e5));else if(k==='month')f=dstr(new Date(n.getFullYear(),n.getMonth(),1));else{f='';t=''}
@@ -579,8 +589,11 @@ function saveEdit(id){if(!isAdmin)return deny();const t=DB.tx.find(z=>z.id===id)
  const e=$('#e_type'),ty=S.ty.find(y=>y.k===(e?e.value:t.ty))||S.ty[0];
  const a=num('#e_a'),f=(S.sim||S.noFee)?0:num('#e_f'),q=S.sim?Math.max(1,Math.floor(num('#e_q'))||1):1,c=S.sim?num('#e_c'):0,d=$('#e_d').value;
  if(!d)return toast('Ilagay ang petsa');
+ if(ty.f==='out'&&S.fl.some(f=>f.k==='ref')){const rv=($('#e_ref').value||'').trim();
+  if(rv){if(normRef(rv).length<4)return toast('⚠️ Masyadong maikli ang Reference Number');const h=findClaim(rv,t.id);if(h)return dupModal(h,rv)}
+  else if(t.x.ref)return toast('⚠️ Hindi pwedeng alisin ang Reference Number')}
  S.fl.forEach(fl=>{t.x[fl.k]=($('#e_'+fl.k).value||'').trim()});
- const fc=ty.f==='out'&&(t.fl==='out'?!!t.fc:DB.s.outFee!=='wallet');Object.assign(t,{d,ty:ty.k,tl:ty.l,fl:ty.f,a,f,q,c,fc,ed:Date.now(),u:Date.now()},flow(ty.f,{a,f,q,c,fc}));
+ const fc=ty.f==='out'&&(t.fl==='out'?!!t.fc:DB.s.outFee!=='wallet'),lx=ty.f==='incl'&&DB.s.loadFee==='extra';Object.assign(t,{d,ty:ty.k,tl:ty.l,fl:ty.f,a,f,q,c,fc,lx,ed:Date.now(),u:Date.now()},flow(ty.f,{a,f,q,c,fc,lx}));
  save();closeModal();render();toast('✅ Na-update')}
 function delTx(id){if(!isAdmin)return deny();const t=DB.tx.find(z=>z.id===id);if(!t)return;
  if(!confirm('Ilipat sa Basurahan ang transaksyong ito?\n'+SV[t.s].n+' • '+peso(t.i||t.o)))return;
@@ -602,7 +615,7 @@ function setHTML(){const s=DB.s;
   else inp=`₱<input id="fe_${k}_f" type="number" step="0.01" inputmode="decimal" value="${r.f}"> flat`;
   return `<label>${FEE_NAMES[k]}</label><div class="row">${inp}</div>`}).join('');
  const ta=(id,l,a)=>`<label>${l}</label><textarea id="${id}">${esc(a.join('\n'))}</textarea>`;
- return `${syncCardHTML()}<div class="card"><h2>🏪 Tindahan</h2><label>Pangalan ng app / tindahan</label><input id="s_shop" value="${esc(s.shop)}"><label>Panimulang cash (unang araw lang, kung wala pang nailagay)</label><input id="s_open" type="number" step="0.01" inputmode="decimal" value="${s.open}"><label>Patong sa Cash-Out ay kinukuha sa...</label><select id="s_fee"><option value="cash"${s.outFee!=='wallet'?' selected':''}>Cash (hiwalay na ibibigay ng customer)</option><option value="wallet"${s.outFee==='wallet'?' selected':''}>E-wallet (kasama sa ipapadala ng customer)</option></select><label>Karaniwang iiwan sa drawer (₱)</label><input id="s_drawer" type="number" step="0.01" inputmode="decimal" value="${s.drawer||0}"><button class="btn" onclick="saveGen()">💾 I-save</button></div>
+ return `${syncCardHTML()}${ejCardHTML()}<div class="card"><h2>🏪 Tindahan</h2><label>Pangalan ng app / tindahan</label><input id="s_shop" value="${esc(s.shop)}"><label>Panimulang cash (unang araw lang, kung wala pang nailagay)</label><input id="s_open" type="number" step="0.01" inputmode="decimal" value="${s.open}"><label>Patong sa Cash-Out ay kinukuha sa...</label><select id="s_fee"><option value="cash"${s.outFee!=='wallet'?' selected':''}>Cash (hiwalay na ibibigay ng customer)</option><option value="wallet"${s.outFee==='wallet'?' selected':''}>E-wallet (kasama sa ipapadala ng customer)</option></select><label>Patong sa Load ay...</label><select id="s_lfee"><option value="incl"${s.loadFee!=='extra'?' selected':''}>Kasama na sa halaga (binabayaran ng customer ang halaga lang; ang tubo ay galing sa diskwento)</option><option value="extra"${s.loadFee==='extra'?' selected':''}>Dagdag sa halaga (binabayaran ng customer ang load + patong)</option></select><label>Karaniwang iiwan sa drawer (₱)</label><input id="s_drawer" type="number" step="0.01" inputmode="decimal" value="${s.drawer||0}"><button class="btn" onclick="saveGen()">💾 I-save</button></div>
  <div class="card"><h2>💵 Patong / Tubo (Awtomatiko)</h2><p class="mut">Ito ang kusang lalabas sa Patong. Pwede pa ring baguhin sa bawat transaksyon.</p>${fr}<button class="btn" onclick="saveFees()">💾 I-save ang Patong</button></div>
  <div class="card"><h2>📝 Mga Listahan</h2><p class="mut">Isang item kada linya.</p>${ta('l_banks','Mga Bangko',s.banks)}${ta('l_billers','Mga Biller',s.billers)}${ta('l_nets','Mga Network (Load)',s.nets)}${ta('l_sims','Mga Item ng Load n Sim',s.sims)}<button class="btn" onclick="saveLists()">💾 I-save ang Listahan</button></div>
  <div class="card"><h2>🔐 Seguridad</h2><label>Lumang PIN</label><input id="p_old" type="password" inputmode="numeric" maxlength="8"><label>Bagong PIN (4-8 numero)</label><input id="p_new" type="password" inputmode="numeric" maxlength="8"><label>Ulitin ang bagong PIN</label><input id="p_cnf" type="password" inputmode="numeric" maxlength="8"><button class="btn" onclick="chgPin()">Palitan ang PIN</button>
@@ -611,7 +624,7 @@ function setHTML(){const s=DB.s;
  <h3 style="font-size:16px;margin:18px 0 0">Auto-backup sa device (huling 30 araw)</h3><div id="bklist"><p class="mut">Naglo-load...</p></div></div>
  <div class="card"><h2>🗑️ Basurahan</h2>${trashHTML()}</div>
  <div class="card"><h2>⚠️ Delikado</h2><p class="mut">Ililipat sa Basurahan ang lahat ng transaksyon (maibabalik pa).</p><button class="btn red" onclick="wipeAll()">Burahin lahat ng transaksyon</button></div>`}
-function saveGen(){if(!isAdmin)return deny();DB.s.shop=$('#s_shop').value.trim()||'Bayad Center POS';DB.s.open=r2(num('#s_open'));DB.s.outFee=$('#s_fee').value==='wallet'?'wallet':'cash';DB.s.drawer=r2(num('#s_drawer'));save();render();toast('✅ Na-save')}
+function saveGen(){if(!isAdmin)return deny();DB.s.shop=$('#s_shop').value.trim()||'Bayad Center POS';DB.s.open=r2(num('#s_open'));DB.s.outFee=$('#s_fee').value==='wallet'?'wallet':'cash';DB.s.loadFee=$('#s_lfee').value==='extra'?'extra':'incl';DB.s.drawer=r2(num('#s_drawer'));save();render();toast('✅ Na-save')}
 function saveFees(){if(!isAdmin)return deny();Object.keys(FEE_NAMES).forEach(k=>{const r=DB.s.fees[k];r.f=num('#fe_'+k+'_f');if(r.m==='unit')r.u=Math.max(1,num('#fe_'+k+'_u')||1)});save();toast('✅ Na-save ang Patong')}
 function saveLists(){if(!isAdmin)return deny();
  const P=id=>[...new Set($(id).value.split(/[\n,]/).map(x=>x.trim()).filter(Boolean))];
@@ -645,13 +658,89 @@ function render(){if(!DB)return;themeIcon();if(tab==='settings'&&!isAdmin)tab='g
  else if(tab==='settings')h+=setHTML();
  else h+=dashHTML()+formHTML(tab)+(tab==='appt'?apptHTML():'')+todayHTML(tab);
  $('#main').innerHTML=h;feeManual=false;
- if(SV[tab]){autoFee(tab);info(tab)}
+ if(SV[tab]){autoFee(tab);info(tab);refUI(tab)}
  if(tab==='settings')fillBk();
  const on=$('#nav .on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
 
 /* ========= Dark mode ========= */
 function themeIcon(){const b=$('#themeBtn');if(b)b.textContent=document.documentElement.classList.contains('dark')?'☀️':'🌙'}
 function toggleTheme(){const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('bcpos_theme',d?'dark':'light')}catch(e){}themeIcon()}
+/* ========= Reference Number / Anti-Double-Claim ========= */
+const normRef=s=>String(s==null?'':s).replace(/[\s\-]+/g,'').toUpperCase();
+function fmtStamp(t,sec){const d=new Date(t);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+' - '+d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:sec?'2-digit':undefined,hour12:true})}
+function findClaim(ref,exceptId){const n=normRef(ref);if(!n)return null;
+ return DB.tx.find(t=>!t.del&&t.fl==='out'&&t.id!==exceptId&&normRef(t.x&&t.x.ref)===n)||null}
+function dupModal(h,ref){modal(`<div style="background:#fee2e2;border:3px solid #dc2626;border-radius:18px;padding:16px;text-align:center"><div style="font-size:46px">⛔</div><h2 style="color:#b91c1c;margin:6px 0">BABALA: Na-claim na ang Reference Number na ito!</h2><div style="color:#7f1d1d;line-height:1.9;font-size:16px;text-align:left;margin-top:8px">Reference #: <b>${esc(ref)}</b><br>Na-claim noong: <b>${esc(fmtStamp(h.t,false))}</b><br>Platform: <b>${esc(SV[h.s].n)}</b><br>Halaga: <b>${peso(h.a)}</b>${h.x&&h.x.cust?`<br>Customer: <b>${esc(h.x.cust)}</b>`:''}</div></div><p class="mut" style="margin:10px 0 0">Hindi na-record ang transaksyon.</p><button class="btn red" onclick="closeModal()">OK</button>`)}
+function refUI(sid){const e=$('#f_ref');if(!e||!SV[sid].fl.includes(REF))return;const out=curType(sid).f==='out',l=e.previousElementSibling;
+ if(l&&l.tagName==='LABEL')l.innerHTML=out?'Reference Number <span style="color:#dc2626;font-weight:800">* kailangan sa Cash-Out</span>':'Reference Number <small style="font-weight:600;color:#64748b">(optional)</small>';
+ refLive()}
+function refLive(){const e=$('#f_ref'),w=$('#ref_warn');if(!e||!w||!SV[tab])return;const h=curType(tab).f==='out'?findClaim(e.value):null;
+ w.innerHTML=h?`<div style="margin-top:8px;background:#fee2e2;border:2px solid #dc2626;border-radius:14px;padding:10px 12px;color:#7f1d1d;font-size:14px;line-height:1.6">⛔ <b style="color:#b91c1c">BABALA: Na-claim na ang Reference Number na ito!</b><br>Na-claim noong: <b>${esc(fmtStamp(h.t,false))}</b><br>${esc(SV[h.s].n)} • Halaga: <b>${peso(h.a)}</b></div>`:''}
+
+/* ========= Email Report (EmailJS) ========= */
+const EJ={busy:false,nextTry:0};
+const ejCfg=()=>(DB&&DB.s.ej)||{};
+const ejOn=()=>{const c=ejCfg();return !!(c.to&&c.service&&c.template&&c.key)};
+const ejErr=e=>String((e&&(e.text||e.message))||e||'error');
+function markSent(d){DB.s.esent[d]=Date.now();const ks=Object.keys(DB.s.esent).sort();ks.slice(0,Math.max(0,ks.length-90)).forEach(k=>delete DB.s.esent[k]);save()}
+function loadEmailJS(){return new Promise(res=>{if(window.emailjs)return res(window.emailjs);
+ try{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js';sc.onload=()=>res(window.emailjs||null);sc.onerror=()=>res(null);document.head.appendChild(sc);setTimeout(()=>res(window.emailjs||null),8000)}catch(e){res(null)}})}
+async function ejSend(c,params){const E=await loadEmailJS();
+ if(E&&E.send){await E.send(c.service,c.template,params,{publicKey:c.key});return}
+ const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:c.service,template_id:c.template,user_id:c.key,template_params:params})});
+ if(!r.ok){let t='';try{t=await r.text()}catch(e){}throw new Error(t||('HTTP '+r.status))}}
+function buildReport(d){
+ const F=dayFigs(d),T=F.T,L=live().filter(t=>t.d===d).sort((a,b)=>a.t-b.t),c=recOf('close_'+d);
+ const lv=c&&c.left!==undefined?c.left:(DB.s.drawer||0),take=c&&c.take!==undefined?c.take:r2(Math.max(0,F.exp-lv));
+ const status=c?'Naisara na ang araw':'Hindi pa naisara ang araw (tantiya lang ang cash na iuwi)',dl=fmtDate(d);
+ const rows=L.map((t,i)=>({i:i+1,time:fmtStamp(t.t,true),plat:SV[t.s].n,type:String(t.tl||'').split(' (')[0],det:detailOf(t,true),ref:(t.x&&t.x.ref)||'—',amt:peso(t.a),fee:peso(t.f),flow:t.i>0?'+'+peso(t.i):'-'+peso(t.o)}));
+ const sm=[['Cash na dala sa umaga',peso(F.op.v)],['Dagdag cash',peso(F.add)],['Pumasok na cash (kasama ang dagdag)',peso(T.i)],['Lumabas na cash',peso(T.o)],['Tubo ngayon',peso(T.p)],['Cash sa kamay (dapat)',peso(F.exp)]];
+ if(c)sm.push(['Cash na binilang',peso(c.counted)],['Sobra / Kulang',c.diff?(c.diff<0?'Kulang ':'Sobra ')+peso(Math.abs(c.diff)):'Tama'],['Iniwan sa drawer',peso(c.left)]);
+ sm.push(['CASH NA IUWI',peso(take)]);
+ const text=`${DB.s.shop} — REPORT NG ARAW\nPetsa: ${dl}\nKatayuan: ${status}\n\nBUOD\n`+sm.map(r=>r[0]+': '+r[1]).join('\n')+`\n\nMGA TRANSAKSYON (${rows.length})\n`+(rows.length?rows.map(r=>`${r.i}. ${r.time} | ${r.plat} ${r.type} | ${r.det||'—'} | Ref: ${r.ref} | Halaga ${r.amt} | Patong ${r.fee} | Cash ${r.flow}`).join('\n'):'Walang transaksyon.')+'\n\nLikha ni: Sir Leo';
+ const td='style="padding:6px 8px;border-bottom:1px solid #e2e8f0"';
+ const html=`<div style="font-family:Arial,sans-serif;max-width:720px"><h2 style="color:#1d4ed8;margin:0">${esc(DB.s.shop)}</h2><div style="color:#555;margin:2px 0 12px">Report ng ${esc(dl)} • ${esc(status)}</div><table style="border-collapse:collapse;width:100%;font-size:15px">`+
+  sm.map((r,i)=>i===sm.length-1?`<tr style="background:#dcfce7"><td ${td}><b>💵 ${esc(r[0])}</b></td><td ${td} align="right"><b style="font-size:18px;color:#15803d">${esc(r[1])}</b></td></tr>`:`<tr><td ${td}>${esc(r[0])}</td><td ${td} align="right"><b>${esc(r[1])}</b></td></tr>`).join('')+
+  `</table><h3 style="margin:18px 0 6px">Mga Transaksyon (${rows.length})</h3>`+(rows.length?`<table style="border-collapse:collapse;width:100%;font-size:13px"><tr style="background:#eef2ff"><th align="left" ${td}>#</th><th align="left" ${td}>Oras</th><th align="left" ${td}>Serbisyo</th><th align="left" ${td}>Detalye</th><th align="left" ${td}>Ref #</th><th align="right" ${td}>Halaga</th><th align="right" ${td}>Patong</th><th align="right" ${td}>Cash</th></tr>`+rows.map(r=>`<tr><td ${td}>${r.i}</td><td ${td}>${esc(r.time)}</td><td ${td}>${esc(r.plat+' '+r.type)}</td><td ${td}>${esc(r.det||'—')}</td><td ${td}><b>${esc(r.ref)}</b></td><td ${td} align="right">${esc(r.amt)}</td><td ${td} align="right">${esc(r.fee)}</td><td ${td} align="right">${esc(r.flow)}</td></tr>`).join('')+'</table>':'<p>Walang transaksyon.</p>')+'<p style="color:#888;margin-top:18px">Likha ni: Sir Leo</p></div>';
+ return {text,html,subject:`${DB.s.shop} — Report ng ${dl}`,dateLabel:dl,status,tubo:peso(T.p),cash:peso(F.exp),take:peso(take)}}
+async function sendReport(d){const c=ejCfg();if(!ejOn())throw new Error('Kulang ang Email Settings');
+ const R=buildReport(d);
+ await ejSend(c,{to_email:c.to,subject:R.subject,message:R.text,message_html:R.html,date:R.dateLabel,status:R.status,tubo:R.tubo,cash_sa_kamay:R.cash,cash_iuwi:R.take,shop:DB.s.shop})}
+async function ejTick(){if(!DB||!ejOn()||EJ.busy)return;const c=ejCfg();if(!/^\d{2}:\d{2}$/.test(c.time||''))return;
+ const n=new Date(),hm=pad(n.getHours())+':'+pad(n.getMinutes()),d=today();
+ if(hm<c.time||DB.s.esent[d]||Date.now()<EJ.nextTry)return;
+ EJ.busy=true;
+ try{
+  if(DB.sy&&DB.sy.url){try{await syncNow()}catch(e){}}
+  if(DB.s.esent[d])return;
+  markSent(d);
+  try{await sendReport(d);toast('📧 Awtomatikong naipadala ang report')}
+  catch(e){delete DB.s.esent[d];save();EJ.nextTry=Date.now()+5*60000;toast('❌ Hindi naipadala ang email: '+ejErr(e))}
+ }finally{EJ.busy=false}}
+function ejCardHTML(){const c=ejCfg(),sent=DB.s.esent[today()];
+ return `<details class="card" id="ejcard"${ejOn()?'':' open'}><summary style="font-weight:800;font-size:19px;color:#1d4ed8;cursor:pointer">📧 Email Settings (EmailJS)</summary>
+ <p class="mut">${ejOn()?'✅ Naka-set. '+(sent?'Naipadala na ang report ngayong araw ('+tstr(new Date(sent))+').':'Hindi pa naipadala ang report ngayong araw.'):'Punan ang mga field sa baba para mag-email ang app nang kusa.'}</p>
+ <label>Email na pagpapadalhan</label><input id="ej_to" type="email" value="${esc(c.to||'')}" placeholder="ikaw@gmail.com">
+ <label>EmailJS Service ID</label><input id="ej_service" value="${esc(c.service||'')}" placeholder="service_xxxxxxx" autocomplete="off">
+ <label>EmailJS Template ID</label><input id="ej_template" value="${esc(c.template||'')}" placeholder="template_xxxxxxx" autocomplete="off">
+ <label>EmailJS Public Key</label><input id="ej_key" value="${esc(c.key||'')}" placeholder="Public Key" autocomplete="off">
+ <label>Oras ng awtomatikong email (optional)</label><input id="ej_time" type="time" value="${esc(c.time||'')}">
+ <p class="mut" style="margin:4px 0 0">Hal. 21:00 = 9:00 PM. Kapag nabuksan ang app at umabot na ang oras, ipapadala ang report nang isang beses lang bawat araw. Blangko = sa "Isara ang Araw" lang magpapadala.</p>
+ <button class="btn" onclick="saveEj()">💾 I-save</button><button class="btn sec" onclick="testEj()">✉️ Test email</button><button class="btn sec" onclick="sendNowEj()">📤 Ipadala ang report ngayon</button>
+ <details style="margin-top:12px"><summary class="mut" style="cursor:pointer;font-weight:700">Paano kunin ang Service ID, Template ID, at Public Key?</summary>
+ <ol style="padding-left:20px;line-height:1.7;font-size:14px"><li>Mag-sign up sa <b>emailjs.com</b> (libre).</li><li><b>Email Services → Add New Service</b> (hal. Gmail). Kopyahin ang <b>Service ID</b>.</li><li><b>Email Templates → Create New Template</b>. Sa <b>To Email</b> ilagay ang <code>{{to_email}}</code>, sa <b>Subject</b> ang <code>{{subject}}</code>, at sa laman (content) ang <code>{{{message_html}}}</code> (tatlong bracket). I-save at kopyahin ang <b>Template ID</b>.</li><li><b>Account → General</b>: kopyahin ang <b>Public Key</b>.</li></ol></details></details>`}
+function readEj(){const g=id=>($(id).value||'').trim();return {to:g('#ej_to'),service:g('#ej_service'),template:g('#ej_template'),key:g('#ej_key'),time:g('#ej_time')}}
+function saveEj(){if(!isAdmin)return deny();const c=readEj();
+ if(c.to&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.to))return toast('❌ Mali ang email address');
+ if(c.time&&!/^\d{2}:\d{2}$/.test(c.time))return toast('❌ Mali ang oras');
+ DB.s.ej=c;save();toast(ejOn()?'✅ Na-save ang Email Settings':'✅ Na-save (kulang pa ang ibang field)');
+ if(DB.sy&&DB.sy.url)call({a:'cfg',nomail:ejOn()}).catch(()=>{})}
+async function testEj(){if(!isAdmin)return deny();const c=readEj();if(!(c.to&&c.service&&c.template&&c.key))return toast('⚠️ Punan muna ang lahat ng field');
+ toast('Ipinapadala...');
+ try{await ejSend(c,{to_email:c.to,subject:DB.s.shop+' — Test email',message:'Test email mula sa '+DB.s.shop+'. Gumagana ang EmailJS!',message_html:'<p>Test email mula sa <b>'+esc(DB.s.shop)+'</b>. Gumagana ang EmailJS! ✅</p>',date:fmtDate(today()),status:'Test',tubo:'',cash_sa_kamay:'',cash_iuwi:'',shop:DB.s.shop});toast('✉️ Naipadala! Tingnan ang inbox (at Spam)')}
+ catch(e){toast('❌ '+ejErr(e))}}
+async function sendNowEj(){if(!isAdmin)return deny();if(!ejOn())return toast('⚠️ I-save muna ang Email Settings');
+ toast('Ipinapadala...');try{await sendReport(today());markSent(today());toast('📧 Naipadala ang report')}catch(e){toast('❌ '+ejErr(e))}}
 /* ========= Isara ang Araw ========= */
 const SY={busy:false,again:false,timer:null,state:'',last:0,err:'',localOk:true,clean:new Map()};
 let lastDay=today();
@@ -690,11 +779,14 @@ function cdDiff(exp){const cn=num('#cd'),lv=num('#cl'),df=r2(cn-exp),tk=r2(cn-lv
  e.innerHTML=(df===0?'✅ Tama ang cash':(df>0?'⚠️ Sobra: <b>':'⚠️ Kulang: <b>')+peso(Math.abs(df))+'</b>')+(lv>cn?'<br>⚠️ Mas malaki ang iiwan kaysa sa cash sa kaha':'')+`<div style="${GRN}"><small>💵 CASH NA IUWI</small><br><b style="font-size:26px;color:#15803d">${peso(Math.max(0,tk))}</b><br><small>🏪 Iiwan sa drawer: <b>${peso(lv)}</b></small></div>`}
 function doClose(exp){const d=today(),F=dayFigs(d),counted=r2(num('#cd')),left=r2(num('#cl'));
  if(left>counted)return toast('⚠️ Mas malaki ang iiwan kaysa sa cash na nabilang');
+ if(ejOn()&&!confirm('Isara ang araw at ipadala ang email report sa '+ejCfg().to+'?'))return;
  const take=r2(counted-left);
  upRec('close_'+d,{k:'close',d,i:r2(F.T.i),o:r2(F.T.o),p:r2(F.T.p),n:F.T.n,open:F.op.v,add:F.add,exp,counted,diff:r2(counted-exp),left,take,bd:(()=>{const b=readBd();return Object.keys(b).length?b:null})(),by:isAdmin?'Admin':'Staff',t:Date.now()});
  DB.s.drawer=left;
- if(DB.sy.url&&!DB.sy.mq.includes(d))DB.sy.mq.push(d);
- save();closeModal();render();toast('✅ Naisara. Iuwi: '+peso(take)+(DB.sy.url?' — ipapadala ang email':''))}
+ if(DB.sy.url&&!ejOn()&&!DB.sy.mq.includes(d))DB.sy.mq.push(d);
+ save();closeModal();render();toast('✅ Naisara. Iuwi: '+peso(take)+(ejOn()?' — ipinapadala ang email...':(DB.sy.url?' — ipapadala ang email':'')));
+ if(ejOn())mailClose(d)}
+async function mailClose(d){try{await sendReport(d);markSent(d);toast('📧 Naipadala ang email report')}catch(e){toast('❌ Hindi naipadala ang email: '+ejErr(e)+' — ulitin sa Settings → Email Settings')}}
 function closesHTML(){const CL=DB.rec.filter(r=>r.k==='close'&&!r.del&&(!H.from||r.d>=H.from)&&(!H.to||r.d<=H.to)).sort((a,b)=>a.d<b.d?1:-1);
  if(!CL.length)return '';
  return `<div class="card"><h2>🔒 Mga Pagsasara ng Araw</h2><div class="tw"><table><tr><th>Petsa</th><th>Pasok</th><th>Labas</th><th>Tubo</th><th>Cash</th><th>Diff</th><th>Iniwan</th><th>Iniuwi</th><th></th></tr>${CL.map(r=>`<tr><td>${esc(r.d.slice(5))}</td><td class="pos">${peso(r.i)}</td><td class="neg">${peso(r.o)}</td><td class="pos">${peso(r.p)}</td><td>${peso(r.counted)}</td><td class="${r.diff<0?'neg':'pos'}">${r.diff?peso(r.diff):'✔'}</td><td>${r.left!==undefined?peso(r.left):'–'}</td><td><b>${r.take!==undefined?peso(r.take):'–'}</b></td><td>${r.bd?`<button class="ib" onclick="showBd('${r.id}')">🧾</button>`:''}</td></tr>`).join('')}</table></div></div>`}
@@ -788,8 +880,8 @@ async function syncNow(manual){const Y=DB&&DB.sy;if(!Y||!Y.url||!Y.key)return;
  finally{SY.busy=false;showSt()}
  if(manual)toast(SY.state==='ok'?'✅ Naka-sync':'❌ Hindi na-sync: '+SY.err);
  if(SY.again){SY.again=false;schedSync(1500)}}
-function startBg(){lastDay=today();setInterval(()=>{dayCheck();if(!document.hidden)schedSync(100)},45000);
- try{window.addEventListener('online',()=>schedSync(500));window.addEventListener('offline',()=>{SY.state='err';showSt()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){dayCheck();schedSync(300)}})}catch(e){}
+function startBg(){lastDay=today();setInterval(()=>{dayCheck();if(!document.hidden)schedSync(100)},45000);setInterval(ejTick,60000);setTimeout(ejTick,6000);
+ try{window.addEventListener('online',()=>schedSync(500));window.addEventListener('offline',()=>{SY.state='err';showSt()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){dayCheck();ejTick();schedSync(300)}})}catch(e){}
  schedSync(800)}
 function restoreSwap(d){const oy=DB.sy;DB=migrate(d);const n=Date.now();DB.tx.forEach(t=>{t.u=n});DB.rec.forEach(t=>{t.u=n});
  DB.sy=Object.assign({},DB.sy,{url:oy.url,key:oy.key,pushed:0,since:0,su:0,ss:'',sinit:0,mq:[]});SY.clean.clear()}
